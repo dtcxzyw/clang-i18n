@@ -5,9 +5,13 @@ on:
   workflow_call:
   push:
   pull_request:
+  schedule:
+    # Test the nightly LLVM build every Monday at 00:00 UTC.
+    - cron: '0 0 * * 1'
 
 jobs:
   build:
+    if: github.event_name != 'schedule'
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -45,7 +49,7 @@ jobs:
             repo: llvm-toolchain-resolute
             extra_packages: libmlir-24-dev
 
-    steps:
+    steps: &build-steps
     - name: Checkout code
       uses: actions/checkout@v6
 
@@ -98,3 +102,17 @@ jobs:
         path: build/artifacts
         name: artifacts-${{ github.run_id }}-${{ matrix.version }}
         retention-days: 7
+
+  build-nightly:
+    if: github.event_name == 'schedule'
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - version: 24
+            os: ubuntu-26.04
+            distro: resolute
+            repo: llvm-toolchain-resolute
+            extra_packages: libmlir-24-dev
+    steps: *build-steps

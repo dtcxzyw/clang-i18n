@@ -276,38 +276,14 @@ struct PatchFormatDiagnostic {
         Memory::protectMappedMemory(Mem, Memory::MF_READ | Memory::MF_EXEC);
   }
 };
+
+// Patch the definition inside libclang-cpp during library initialization.
+// Note that we cannot define DiagnosticsEngine's constructor to do this: newer
+// LLVM versions have private members that are incomplete in public headers
+// (e.g. WarningsSpecialCaseList), so defining the constructor out of line
+// would require instantiating their destructors.
+[[maybe_unused]] PatchFormatDiagnostic PatchFormatDiagnosticInstance;
 } // namespace
-
-static void
-DummyArgToStringFn(DiagnosticsEngine::ArgumentKind AK, intptr_t QT,
-                   StringRef Modifier, StringRef Argument,
-                   ArrayRef<DiagnosticsEngine::ArgumentValue> PrevArgs,
-                   SmallVectorImpl<char> &Output, void *Cookie,
-                   ArrayRef<intptr_t> QualTypeVals) {
-  StringRef Str = "<can't format argument>";
-  Output.append(Str.begin(), Str.end());
-}
-
-INTERCEPTOR_ATTRIBUTE
-#if LLVM_VERSION_MAJOR >= 21
-DiagnosticsEngine::DiagnosticsEngine(IntrusiveRefCntPtr<DiagnosticIDs> diags,
-                                     DiagnosticOptions &DiagOpts,
-                                     DiagnosticConsumer *client,
-                                     bool ShouldOwnClient)
-    : Diags(std::move(diags)), DiagOpts(DiagOpts) {
-#else
-DiagnosticsEngine::DiagnosticsEngine(
-    IntrusiveRefCntPtr<DiagnosticIDs> diags,
-    IntrusiveRefCntPtr<DiagnosticOptions> DiagOpts, DiagnosticConsumer *client,
-    bool ShouldOwnClient)
-    : Diags(std::move(diags)), DiagOpts(std::move(DiagOpts)) {
-#endif
-  static PatchFormatDiagnostic Patcher;
-  setClient(client, ShouldOwnClient);
-  ArgToStringFn = DummyArgToStringFn;
-
-  Reset();
-}
 
 #endif
 
