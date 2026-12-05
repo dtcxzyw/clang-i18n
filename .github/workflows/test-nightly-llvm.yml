@@ -15,7 +15,7 @@ jobs:
         sudo chmod 644 /etc/apt/keyrings/llvm-snapshot.gpg
         echo "deb [signed-by=/etc/apt/keyrings/llvm-snapshot.gpg] https://apt.llvm.org/resolute/ llvm-toolchain-resolute main" | sudo tee /etc/apt/sources.list.d/llvm.list
         sudo apt-get update
-        sudo apt-get install ninja-build clang-24 llvm-24-dev libclang-24-dev libmlir-24-dev mlir-24-tools
+        sudo apt-get install ninja-build clang-24 llvm-24-dev libclang-24-dev libmlir-24-dev mlir-24-tools clang-tools-24
 
     - name: Test find_package with nightly LLVM
       run: |
